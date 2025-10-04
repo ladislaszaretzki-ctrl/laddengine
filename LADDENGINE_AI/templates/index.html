@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>LADDENGINE AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>LADDENGINE AI</h1>
+        <p>Créez des jeux vidéo complets en dialoguant avec une IA experte.</p>
+        <div class="info-box">
+            <strong>Fonctionnement :</strong> L'IA reçoit votre prompt et vous pose ensuite des questions pour concevoir le jeu étape par étape (game design, assets, code, UI, etc).
+        </div>
+    </header>
+    <main>
+        <section id="dialogue">
+            <div class="game-guide">
+                <h2>Créer un jeu entier avec l'IA</h2>
+                <ol>
+                    <li>Décrivez votre idée de jeu : genre, gameplay, plateforme, univers...</li>
+                    <li>L'IA vous posera des questions pour compléter le design.</li>
+                    <li>À chaque étape, l'IA générera le code, l'UI, les assets, les effets, etc.</li>
+                </ol>
+                <p><em>Exemple : "Je veux un jeu de plateforme 2D avec un héros chat sur mobile"</em></p>
+            </div>
+            <form id="promptForm">
+                <input type="text" name="prompt" id="promptInput" placeholder="Décrivez votre idée de jeu..." required>
+                <select id="taskType" name="taskType">
+                    <option value="game">Jeu entier</option>
+                    <option value="engine">Moteur de jeux</option>
+                    <option value="code">Code</option>
+                    <option value="ui">Design UI</option>
+                    <option value="vfx">VFX</option>
+                    <option value="gfx">GFX</option>
+                    <option value="asset">Création d'asset</option>
+                </select>
+                <button type="submit">Générer</button>
+            </form>
+            <div id="iaResponse"></div>
+            <div id="assetPreview" style="margin-top:2rem;"></div>
+        </section>
+        <section id="history">
+            <h2>Historique</h2>
+            <ul>
+                {% for item in history %}
+                <li><strong>Vous :</strong> {{ item.prompt }}<br><strong>LADDENGINE AI :</strong> {{ item.response }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2025 LADDENGINE AI</p>
+    </footer>
+    <script>
+    document.getElementById('promptForm').onsubmit = async function(e) {
+        e.preventDefault();
+        const prompt = document.getElementById('promptInput').value;
+        const taskType = document.getElementById('taskType').value;
+        const responseDiv = document.getElementById('iaResponse');
+        const assetPreview = document.getElementById('assetPreview');
+        responseDiv.textContent = 'Analyse en cours...';
+        assetPreview.innerHTML = '';
+        const res = await fetch('/ask', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'prompt=' + encodeURIComponent(prompt) + '&taskType=' + encodeURIComponent(taskType)
+        });
+        const data = await res.json();
+        responseDiv.textContent = data.response;
+        if (data.asset_url) {
+            assetPreview.innerHTML = `<img src="${data.asset_url}" alt="Aperçu asset" style="max-width:100%;border-radius:8px;box-shadow:0 2px 8px #0002;">`;
+        }
+        document.getElementById('promptInput').value = '';
+        // location.reload(); // On ne recharge plus la page pour garder l'aperçu
+    };
+    </script>
+</body>
+</html>

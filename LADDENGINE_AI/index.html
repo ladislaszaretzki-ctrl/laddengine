@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LADDENGINE Editor</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #23244a; color: #fff; margin: 0; }
+    header { background: #23244a; padding: 2rem; text-align: center; }
+    .tabs { display: flex; margin-bottom: 1rem; }
+    .tab { padding: 1rem; cursor: pointer; background: #23244a; color: #fff; border-radius: 8px 8px 0 0; margin-right: 2px; }
+    .tab.active { background: #7c5fe9; }
+    .tab-content { background: #2e3057; padding: 2rem; border-radius: 0 0 8px 8px; }
+    .coming-soon { color: #aaa; font-style: italic; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+  <h1>LADDENGINE Editor</h1>
+  </header>
+  <div class="tabs">
+  <div class="tab active" onclick="showTab('editor')">Editor</div>
+  <div class="tab" onclick="showTab('ai')">AI (coming soon)</div>
+  </div>
+  <div id="editor" class="tab-content">
+    <h2>Scene Editor</h2>
+    <p>Add, remove, move and edit objects in your scene. Manage animations, physics properties, save/load/export your work and view a graphical preview.</p>
+    <button onclick="addObject()">Add Object</button>
+    <button onclick="saveScene()">Save Scene</button>
+    <button onclick="loadScene()">Load Scene</button>
+    <button onclick="exportJSON()">Export as JSON</button>
+    <button onclick="showPreview()">Show Preview</button>
+    <ul id="scene" style="min-height:200px;"></ul>
+    <div id="preview" style="display:none; margin-top:2rem; background:#23244a; border-radius:8px; padding:1rem;"></div>
+    <div style="margin-top:2rem; color:#aaa; font-size:0.9em;">
+      <strong>Export .exe/.deb:</strong> Use Electron Packager (<code>electron-packager . laddengine --platform=win32 --arch=x64</code>) for Windows or <code>electron-packager . laddengine --platform=linux --arch=x64</code> for Linux (.deb).
+    </div>
+  </div>
+  <div id="ai" class="tab-content" style="display:none;">
+  <h2>AI</h2>
+  <div class="coming-soon">AI features coming soon.</div>
+  </div>
+  <script>
+    let currentTab = 'editor';
+    function showTab(tab) {
+      document.getElementById('editor').style.display = tab === 'editor' ? '' : 'none';
+      document.getElementById('ai').style.display = tab === 'ai' ? '' : 'none';
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('.tab.'+tab).classList.add('active');
+    }
+    let scene = [];
+    function addObject() {
+      const name = prompt('Object name:');
+      if (!name) return;
+      const type = prompt('Type (sprite, enemy, background, etc.):');
+      const pos = prompt('Position (x,y):');
+      const animation = prompt('Animation (idle, walk, jump, etc.):');
+      const physics = prompt('Physics properties (mass, friction, bounce...):');
+      scene.push({ name, type, pos, animation, physics });
+      renderScene();
+    }
+    function editObject(index) {
+      const obj = scene[index];
+      const name = prompt('Object name:', obj.name);
+      if (!name) return;
+      const type = prompt('Type (sprite, enemy, background, etc.):', obj.type);
+      const pos = prompt('Position (x,y):', obj.pos);
+      const animation = prompt('Animation (idle, walk, jump, etc.):', obj.animation);
+      const physics = prompt('Physics properties (mass, friction, bounce...):', obj.physics);
+      scene[index] = { name, type, pos, animation, physics };
+      renderScene();
+    }
+    function deleteObject(index) {
+      if (confirm('Delete this object?')) {
+        scene.splice(index, 1);
+        renderScene();
+      }
+    }
+    function saveScene() {
+      localStorage.setItem('laddengine_scene', JSON.stringify(scene));
+      alert('Scene saved!');
+    }
+    function loadScene() {
+      const data = localStorage.getItem('laddengine_scene');
+      if (data) {
+        scene = JSON.parse(data);
+        renderScene();
+        alert('Scene loaded!');
+      } else {
+        alert('No saved scene found.');
+      }
+    }
+    function renderScene() {
+      const ul = document.getElementById('scene');
+      ul.innerHTML = '';
+      scene.forEach((obj, i) => {
+        const li = document.createElement('li');
+        li.draggable = true;
+        li.innerHTML = `<strong>${obj.name}</strong> [${obj.type}] @ ${obj.pos}` +
+          `<br><span style='color:#7c5fe9'>Animation:</span> ${obj.animation || ''} <span style='color:#6a7fd1'>Physique:</span> ${obj.physics || ''}`;
+        li.ondblclick = () => editObject(i);
+        li.onclick = () => selectObject(i);
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Supprimer';
+        delBtn.onclick = (e) => { e.stopPropagation(); deleteObject(i); };
+        li.appendChild(delBtn);
+        ul.appendChild(li);
+      });
+      // Drag & drop
+      let dragSrc = null;
+      ul.querySelectorAll('li').forEach((li, idx) => {
+        li.addEventListener('dragstart', () => { dragSrc = idx; });
+        li.addEventListener('dragover', e => e.preventDefault());
+        li.addEventListener('drop', e => {
+          e.preventDefault();
+          if (dragSrc !== null && dragSrc !== idx) {
+            const temp = scene[dragSrc];
+            scene[dragSrc] = scene[idx];
+            scene[idx] = temp;
+            renderScene();
+          }
+        });
+      });
+    }
+    function exportJSON() {
+      const dataStr = JSON.stringify(scene, null, 2);
+      const blob = new Blob([dataStr], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'scene.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    function showPreview() {
+      const preview = document.getElementById('preview');
+      preview.innerHTML = '';
+      scene.forEach(obj => {
+        const div = document.createElement('div');
+        div.style.border = '1px solid #7c5fe9';
+        div.style.borderRadius = '6px';
+        div.style.margin = '8px';
+        div.style.padding = '8px';
+        div.innerHTML = `<strong>${obj.name}</strong> [${obj.type}]<br>Position: ${obj.pos}<br>Animation: ${obj.animation || ''}<br>Physics: ${obj.physics || ''}`;
+        preview.appendChild(div);
+      });
+      preview.style.display = 'block';
+    }
+    function selectObject(index) {
+      // Pour édition future ou highlight
+    }
+    renderScene();
+  </script>
+</body>
+</html>

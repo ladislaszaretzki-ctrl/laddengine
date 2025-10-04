@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Éditeur de jeu IA</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .tabs { display: flex; margin-bottom: 1rem; }
+    .tab { padding: 1rem; cursor: pointer; background: #23244a; color: #fff; border-radius: 8px 8px 0 0; margin-right: 2px; }
+    .tab.active { background: #7c5fe9; }
+    .tab-content { background: #2e3057; padding: 2rem; border-radius: 0 0 8px 8px; }
+    .coming-soon { color: #aaa; font-style: italic; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Éditeur de jeu </h1>
+  </header>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('editor')">Éditeur</div>
+    <div class="tab" onclick="showTab('ai')">AI (coming soon)</div>
+  </div>
+  <div id="editor" class="tab-content">
+    <h2>Éditeur de scène</h2>
+    <p>Ajoutez des objets, configurez leurs propriétés et visualisez votre scène.</p>
+    <!-- Zone d'édition simplifiée -->
+    <button onclick="addObject()">Ajouter un objet</button>
+    <ul id="scene"></ul>
+  </div>
+  <div id="ai" class="tab-content" style="display:none;">
+    <h2>AI</h2>
+    <div class="coming-soon">Fonctionnalités IA disponibles prochainement.</div>
+  </div>
+  <script>
+    let currentTab = 'editor';
+    function showTab(tab) {
+      document.getElementById('editor').style.display = tab === 'editor' ? '' : 'none';
+      document.getElementById('ai').style.display = tab === 'ai' ? '' : 'none';
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('.tab.'+tab).classList.add('active');
+    }
+    let scene = [];
+    function addObject() {
+      const name = prompt('Nom de l’objet :');
+      if (!name) return;
+      const type = prompt('Type (sprite, ennemi, décor, etc.) :');
+      const pos = prompt('Position (x,y) :');
+      scene.push({ name, type, pos });
+      renderScene();
+    }
+    function renderScene() {
+      const ul = document.getElementById('scene');
+      ul.innerHTML = '';
+      scene.forEach(obj => {
+        const li = document.createElement('li');
+        li.textContent = `${obj.name} [${obj.type}] @ ${obj.pos}`;
+        ul.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
